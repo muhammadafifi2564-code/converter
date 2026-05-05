@@ -1,0 +1,1512 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>محوّل البيانات الذكي</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+<link href="https://fonts.googleapis.com/css2?family=Tajawal:wght@300;400;500;700;800&family=Cairo:wght@300;400;600;700&display=swap" rel="stylesheet">
+<style>
+/* ══ THEMES ══════════════════════════════════════════════════════════════════ */
+:root{
+  --bg:#f5f0e8;--surf:#faf7f0;--brd:#c8b89a;
+  --acc:#b8860b;--acc2:#8b3a1a;
+  --ink:#0d0d0d;--ink2:#4a3d2e;--ink3:#8a7560;
+  --ok:#1a6e3a;--err:#b02020;
+  --btn:#0d0d0d;--btnfg:#f5f0e8;--btnsh:#b8860b;
+  --bar:linear-gradient(to bottom,#b8860b,#8b3a1a,#b8860b);
+  --orn:#b8860b;--prog:linear-gradient(to left,#b8860b,#d4a017);
+}
+[data-theme="night"]{
+  --bg:#0f1117;--surf:#1a1d27;--brd:#2e3347;
+  --acc:#7c6af5;--acc2:#b066f0;
+  --ink:#e8e8f0;--ink2:#a0a4c0;--ink3:#5a5e7a;
+  --ok:#2dca72;--err:#f05a6a;
+  --btn:#7c6af5;--btnfg:#fff;--btnsh:#b066f0;
+  --bar:linear-gradient(to bottom,#7c6af5,#b066f0,#7c6af5);
+  --orn:#7c6af5;--prog:linear-gradient(to left,#7c6af5,#b066f0);
+}
+[data-theme="emerald"]{
+  --bg:#0a1a12;--surf:#0f2218;--brd:#1e4030;
+  --acc:#2ecc71;--acc2:#27ae60;
+  --ink:#d4f5e0;--ink2:#7fc99a;--ink3:#3a7a52;
+  --ok:#2ecc71;--err:#e74c3c;
+  --btn:#2ecc71;--btnfg:#0a1a12;--btnsh:#27ae60;
+  --bar:linear-gradient(to bottom,#2ecc71,#1a8a4a,#2ecc71);
+  --orn:#2ecc71;--prog:linear-gradient(to left,#2ecc71,#58d68d);
+}
+[data-theme="rose"]{
+  --bg:#fdf0f4;--surf:#fff5f8;--brd:#f0c0d0;
+  --acc:#c0355a;--acc2:#8b1a35;
+  --ink:#1a0510;--ink2:#5a2035;--ink3:#a07080;
+  --ok:#2e7d52;--err:#c0355a;
+  --btn:#c0355a;--btnfg:#fff;--btnsh:#8b1a35;
+  --bar:linear-gradient(to bottom,#c0355a,#8b1a35,#c0355a);
+  --orn:#c0355a;--prog:linear-gradient(to left,#c0355a,#e0607a);
+}
+[data-theme="ocean"]{
+  --bg:#e8f4f8;--surf:#f0f8fc;--brd:#a0cce0;
+  --acc:#0077a8;--acc2:#004e7a;
+  --ink:#001520;--ink2:#0a3a55;--ink3:#4a7a90;
+  --ok:#006644;--err:#a82020;
+  --btn:#0077a8;--btnfg:#fff;--btnsh:#004e7a;
+  --bar:linear-gradient(to bottom,#0077a8,#004e7a,#0077a8);
+  --orn:#0077a8;--prog:linear-gradient(to left,#0077a8,#00aadd);
+}
+[data-theme="engineer"]{
+  --bg:#1a1a2e;--surf:#16213e;--brd:#0f3460;
+  --acc:#e94560;--acc2:#c73652;
+  --ink:#eaeaea;--ink2:#a8a8c0;--ink3:#5a5a7a;
+  --ok:#00b4d8;--err:#e94560;
+  --btn:#e94560;--btnfg:#fff;--btnsh:#c73652;
+  --bar:linear-gradient(to bottom,#e94560,#0f3460,#e94560);
+  --orn:#e94560;--prog:linear-gradient(to left,#e94560,#ff6b6b);
+}
+
+/* ══ RESET & BASE ════════════════════════════════════════════════════════════ */
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'Tajawal',sans-serif;background:var(--bg);color:var(--ink);min-height:100vh;overflow-x:hidden;transition:background .4s,color .4s}
+body::after{content:'';position:fixed;top:0;right:0;bottom:0;width:5px;background:var(--bar);z-index:100;transition:background .4s}
+.lb{position:fixed;top:0;left:0;bottom:0;width:5px;background:var(--bar);z-index:100;transition:background .4s}
+
+/* ══ THEME SWITCHER ══════════════════════════════════════════════════════════ */
+.ts{position:fixed;top:20px;left:22px;z-index:200;display:flex;flex-direction:column;gap:8px;
+    background:var(--surf);border:1px solid var(--brd);border-radius:40px;padding:10px 8px;
+    box-shadow:0 4px 24px rgba(0,0,0,.18);transition:background .4s,border-color .4s}
+.td{width:22px;height:22px;border-radius:50%;border:2.5px solid transparent;cursor:pointer;
+    transition:transform .25s,border-color .25s;position:relative}
+.td:hover{transform:scale(1.25)}
+.td.active{border-color:var(--ink);transform:scale(1.18)}
+.td[data-t="parchment"]{background:radial-gradient(circle,#d4a017,#8b3a1a)}
+.td[data-t="night"]{background:radial-gradient(circle,#7c6af5,#b066f0)}
+.td[data-t="emerald"]{background:radial-gradient(circle,#2ecc71,#0a4a22)}
+.td[data-t="rose"]{background:radial-gradient(circle,#e07090,#c0355a)}
+.td[data-t="ocean"]{background:radial-gradient(circle,#00aadd,#004e7a)}
+.td[data-t="engineer"]{background:radial-gradient(circle,#e94560,#0f3460)}
+.td::after{content:attr(title);position:absolute;left:30px;top:50%;transform:translateY(-50%);
+  background:var(--surf);border:1px solid var(--brd);color:var(--ink);font-size:.68rem;
+  font-family:'Tajawal',sans-serif;padding:3px 8px;border-radius:4px;white-space:nowrap;
+  opacity:0;pointer-events:none;transition:opacity .2s;z-index:300}
+.td:hover::after{opacity:1}
+
+/* ══ SCREEN SYSTEM + ANIMATIONS ═════════════════════════════════════════════ */
+.screen{display:none;min-height:100vh;flex-direction:column}
+.screen.active{display:flex}
+
+/* Forward animation */
+.screen.anim-in{animation:slideIn .42s cubic-bezier(.22,1,.36,1) both}
+/* Back animation */
+.screen.anim-back{animation:slideBack .38s cubic-bezier(.22,1,.36,1) both}
+/* Fade for inspect results */
+.screen.anim-fade{animation:fadeUp .35s ease both}
+
+@keyframes slideIn{
+  from{opacity:0;transform:translateX(-40px)}
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes slideBack{
+  from{opacity:0;transform:translateX(40px)}
+  to{opacity:1;transform:translateX(0)}
+}
+@keyframes fadeUp{
+  from{opacity:0;transform:translateY(20px)}
+  to{opacity:1;transform:translateY(0)}
+}
+@keyframes spin{to{transform:rotate(360deg)}}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.5}}
+@keyframes shimmer{
+  0%{background-position:200% 0}
+  100%{background-position:-200% 0}
+}
+@keyframes popIn{
+  from{opacity:0;transform:scale(.92) translateY(8px)}
+  to{opacity:1;transform:scale(1) translateY(0)}
+}
+@keyframes slideRow{
+  from{opacity:0;transform:translateX(-16px)}
+  to{opacity:1;transform:translateX(0)}
+}
+
+main{max-width:780px;width:100%;margin:0 auto;padding:56px 36px 80px;flex:1}
+
+/* ══ SHARED HEADER ═══════════════════════════════════════════════════════════ */
+.hdr{text-align:center;margin-bottom:40px}
+.ol{display:flex;align-items:center;gap:10px;justify-content:center;margin:8px 0}
+.ol span{flex:1;height:1px;background:linear-gradient(to left,transparent,var(--orn),transparent);max-width:160px;transition:background .4s}
+.ol i{color:var(--orn);font-style:normal;font-size:18px}
+h1{font-family:'Cairo',sans-serif;font-size:2.4rem;font-weight:700;line-height:1.2;margin:6px 0}
+h1 em{font-style:normal;color:var(--acc)}
+.sub{font-size:.88rem;color:var(--ink3);font-weight:300;margin-top:4px}
+h2{font-family:'Cairo',sans-serif;font-size:1.7rem;font-weight:700;line-height:1.3}
+h2 em{font-style:normal;color:var(--acc)}
+
+/* ══ BREADCRUMB ══════════════════════════════════════════════════════════════ */
+.bread{display:flex;align-items:center;gap:6px;margin-bottom:28px;font-size:.76rem;flex-wrap:wrap}
+.bread-step{padding:5px 13px;border-radius:20px;border:1px solid var(--brd);background:var(--surf);
+  transition:all .25s;user-select:none;white-space:nowrap}
+.bread-step.done{background:var(--acc);color:var(--btnfg);border-color:var(--acc);cursor:pointer}
+.bread-step.done:hover{filter:brightness(1.1)}
+.bread-step.active{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+.bread-arrow{color:var(--brd);font-size:.8rem}
+
+/* ══ CARD ════════════════════════════════════════════════════════════════════ */
+.card{background:var(--surf);border:1px solid var(--brd);border-radius:10px;padding:28px;
+  margin-bottom:18px;box-shadow:3px 3px 0 rgba(0,0,0,.06);transition:background .4s,border-color .4s}
+.cl{font-size:.65rem;font-weight:700;text-transform:uppercase;letter-spacing:2px;color:var(--acc);
+  margin-bottom:16px;display:flex;align-items:center;gap:8px}
+.cl::after{content:'';flex:1;height:1px;background:var(--brd)}
+
+/* ══ LANDING PAGE ════════════════════════════════════════════════════════════ */
+.landing-grid{display:grid;grid-template-columns:1fr 1fr;gap:18px}
+.mode-card{background:var(--surf);border:2px solid var(--brd);border-radius:14px;padding:32px 22px;
+  text-align:center;cursor:pointer;transition:all .3s ease;position:relative;overflow:hidden}
+.mode-card::after{content:'';position:absolute;inset:0;background:linear-gradient(135deg,transparent 60%,rgba(255,255,255,.06));
+  pointer-events:none}
+.mode-card:hover{transform:translateY(-4px)}
+.mode-card.excel-mode{border-color:rgba(184,134,11,.4)}
+.mode-card.excel-mode:hover{border-color:var(--acc);box-shadow:0 12px 32px rgba(184,134,11,.2),3px 3px 0 var(--acc)}
+.mode-card.docx-mode{border-color:rgba(37,99,174,.3)}
+.mode-card.docx-mode:hover{border-color:#2563ae;box-shadow:0 12px 32px rgba(37,99,174,.18),3px 3px 0 #2563ae}
+.mode-icon{font-size:3rem;margin-bottom:14px;display:block;transition:transform .3s}
+.mode-card:hover .mode-icon{transform:scale(1.15) rotate(-3deg)}
+.mode-title{font-family:'Cairo',sans-serif;font-size:1.1rem;font-weight:700;margin-bottom:8px}
+.mode-sub{font-size:.78rem;color:var(--ink3);line-height:1.6;margin-bottom:14px}
+.mode-badge{display:inline-flex;gap:6px;flex-wrap:wrap;justify-content:center}
+.badge{font-size:.62rem;font-weight:700;padding:3px 9px;border-radius:20px;letter-spacing:.5px}
+.badge-excel{background:rgba(184,134,11,.12);color:#b8860b;border:1px solid rgba(184,134,11,.25)}
+.badge-docx{background:rgba(37,99,174,.1);color:#2563ae;border:1px solid rgba(37,99,174,.2)}
+.badge-ok{background:rgba(26,110,58,.1);color:var(--ok);border:1px solid rgba(26,110,58,.25)}
+
+/* sub-buttons inside landing card */
+.mode-sub-btns{display:flex;flex-direction:column;gap:8px;margin-top:14px}
+.mode-sub-btn{padding:9px 14px;border:none;border-radius:6px;font-family:'Cairo',sans-serif;
+  font-size:.8rem;font-weight:600;cursor:pointer;transition:all .2s;letter-spacing:.2px}
+.msb-convert{background:var(--btn);color:var(--btnfg);box-shadow:2px 2px 0 var(--btnsh)}
+.msb-convert:hover{filter:brightness(1.12);transform:translate(-1px,-1px)}
+.msb-inspect{background:transparent;color:var(--acc);border:1.5px solid var(--acc)}
+.msb-inspect:hover{background:var(--acc);color:var(--btnfg)}
+
+/* ══ SETTINGS ════════════════════════════════════════════════════════════════ */
+.fg{display:flex;flex-direction:column;gap:8px;margin-bottom:16px}
+label{font-size:.82rem;font-weight:600;color:var(--ink2)}
+input[type=text]{width:100%;padding:11px 15px;border:1px solid var(--brd);border-radius:6px;
+  background:var(--bg);font-family:'Tajawal',sans-serif;font-size:1rem;color:var(--ink);
+  outline:none;transition:border-color .2s,box-shadow .2s,background .4s}
+input[type=text]:focus{border-color:var(--acc);box-shadow:0 0 0 3px rgba(128,128,200,.12)}
+.hint{font-size:.72rem;color:var(--ink3);margin-top:2px}
+
+.out-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:4px}
+.out-toggle{border:1.5px solid var(--brd);border-radius:8px;padding:14px 8px;text-align:center;
+  cursor:pointer;transition:all .22s;user-select:none;background:var(--surf)}
+.out-toggle.on{border-color:var(--acc);background:rgba(128,128,200,.05)}
+.ot-icon{font-size:1.5rem;margin-bottom:6px}
+.ot-label{font-size:.7rem;font-weight:700;letter-spacing:.5px;color:var(--ink3)}
+.out-toggle.on .ot-label{color:var(--acc)}
+.ot-check{width:16px;height:16px;border-radius:50%;border:2px solid var(--brd);margin:7px auto 0;transition:all .22s}
+.out-toggle.on .ot-check{background:var(--acc);border-color:var(--acc)}
+
+/* ══ DROPZONE ════════════════════════════════════════════════════════════════ */
+.dz{border:2px dashed var(--brd);border-radius:8px;padding:44px 20px;text-align:center;
+  cursor:pointer;transition:all .25s;position:relative;overflow:hidden}
+.dz:hover,.dz.over{border-color:var(--acc);background:rgba(128,128,200,.04)}
+.dz.over{box-shadow:0 0 0 4px rgba(128,128,200,.12)}
+.dz input{position:absolute;inset:0;opacity:0;cursor:pointer}
+.dz-icon{font-size:2.6rem;margin-bottom:10px;display:block;transition:transform .3s}
+.dz:hover .dz-icon{transform:scale(1.1)}
+.dz-t{font-size:1rem;font-weight:600;color:var(--ink);margin-bottom:4px}
+.dz-s{font-size:.78rem;color:var(--ink3)}
+.chip{margin-top:14px;padding:8px 16px;background:rgba(46,204,113,.09);border:1px solid rgba(46,204,113,.3);
+  border-radius:20px;font-size:.82rem;color:var(--ok);font-weight:500;display:none;
+  align-items:center;gap:6px;width:fit-content;margin-left:auto;margin-right:auto;animation:popIn .3s ease}
+.chip.v{display:flex}
+
+/* ══ BUTTONS ═════════════════════════════════════════════════════════════════ */
+.btn{width:100%;padding:14px 22px;background:var(--btn);color:var(--btnfg);border:none;border-radius:7px;
+  font-family:'Cairo',sans-serif;font-size:1rem;font-weight:600;cursor:pointer;
+  transition:all .2s;box-shadow:4px 4px 0 var(--btnsh);letter-spacing:.3px}
+.btn:hover:not(:disabled){filter:brightness(1.1);transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--btnsh)}
+.btn:active:not(:disabled){transform:translate(2px,2px);box-shadow:2px 2px 0 var(--btnsh)}
+.btn:disabled{opacity:.38;cursor:not-allowed;box-shadow:2px 2px 0 var(--brd)}
+.btn-ghost{background:transparent;color:var(--ink2);border:1.5px solid var(--brd);box-shadow:none;
+  padding:12px 22px;border-radius:7px;font-family:'Cairo',sans-serif;font-size:.92rem;
+  font-weight:600;cursor:pointer;transition:all .2s}
+.btn-ghost:hover{border-color:var(--acc);color:var(--acc)}
+.btn-sm{padding:8px 16px;font-size:.82rem;border-radius:6px;width:auto;box-shadow:2px 2px 0 var(--btnsh)}
+.btn-warn{background:#c0392b;color:#fff;box-shadow:3px 3px 0 #8b1a1a}
+.btn-warn:hover:not(:disabled){background:#a93226;box-shadow:4px 4px 0 #8b1a1a}
+
+/* ══ STATUS & PROGRESS ═══════════════════════════════════════════════════════ */
+.sp{display:none;padding:13px 17px;border-radius:7px;font-size:.86rem;font-weight:500;
+  border:1px solid;margin-top:14px;line-height:1.6;animation:fadeUp .3s ease}
+.sp.info   {display:block;background:rgba(128,128,200,.06);border-color:var(--acc);color:var(--ink2)}
+.sp.success{display:block;background:rgba(46,204,113,.07);border-color:var(--ok);color:var(--ok)}
+.sp.error  {display:block;background:rgba(220,50,50,.07);border-color:var(--err);color:var(--err)}
+.pw{height:5px;background:var(--brd);border-radius:3px;margin-top:14px;overflow:hidden;display:none;border-radius:3px}
+.pw.v{display:block}
+.pb{height:100%;background:var(--prog);width:0%;transition:width .4s ease;border-radius:3px}
+/* Indeterminate shimmer when p=0 */
+.pb.shim{background:linear-gradient(90deg,var(--brd) 25%,var(--acc) 50%,var(--brd) 75%);
+  background-size:200% 100%;animation:shimmer 1.5s infinite;width:100%}
+
+/* ══ INSPECT SCREEN ══════════════════════════════════════════════════════════ */
+/* Summary bar */
+.insp-summary-bar{display:flex;align-items:center;gap:0;background:var(--surf);
+  border:1px solid var(--brd);border-radius:10px;overflow:hidden;margin-bottom:18px;
+  animation:popIn .35s ease}
+.isb-cell{flex:1;padding:18px 16px;text-align:center;border-left:1px solid var(--brd)}
+.isb-cell:last-child{border-left:none}
+.isb-num{font-family:'Cairo',sans-serif;font-size:2rem;font-weight:700;line-height:1}
+.isb-num.ok{color:var(--ok)}
+.isb-num.err{color:var(--err)}
+.isb-num.acc{color:var(--acc)}
+.isb-lbl{font-size:.7rem;color:var(--ink3);margin-top:4px;font-weight:500}
+
+/* Filter tabs */
+.filter-tabs{display:flex;gap:8px;margin-bottom:16px;flex-wrap:wrap;animation:fadeUp .3s ease}
+.ftab{padding:6px 14px;border-radius:20px;border:1.5px solid var(--brd);background:var(--surf);
+  font-size:.75rem;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.3px}
+.ftab:hover{border-color:var(--acc);color:var(--acc)}
+.ftab.active{background:var(--btn);color:var(--btnfg);border-color:var(--btn)}
+.ftab .ftab-cnt{display:inline-block;background:rgba(255,255,255,.2);border-radius:10px;
+  padding:1px 6px;font-size:.65rem;margin-right:4px}
+.ftab:not(.active) .ftab-cnt{background:var(--brd);color:var(--ink3)}
+
+/* Records table */
+.insp-table-wrap{border:1px solid var(--brd);border-radius:10px;overflow:hidden;
+  margin-bottom:18px;background:var(--surf)}
+.insp-table{width:100%;border-collapse:collapse;font-size:.84rem}
+.insp-table th{padding:11px 12px;background:var(--btn);color:var(--btnfg);font-family:'Cairo',sans-serif;
+  font-size:.72rem;font-weight:700;letter-spacing:.5px;text-align:right;border-bottom:2px solid var(--btnsh)}
+.insp-table th:first-child{width:40px;text-align:center}
+.insp-table th:last-child{width:60px;text-align:center}
+.insp-table td{padding:10px 12px;border-bottom:1px solid var(--brd);vertical-align:top;
+  transition:background .2s;line-height:1.5}
+.insp-table tr:last-child td{border-bottom:none}
+.insp-table tr{animation:slideRow .25s ease both}
+.insp-table tr:hover td{background:rgba(128,128,200,.04)}
+
+/* Cell states */
+.cell-ok{color:var(--ink)}
+.cell-err{background:rgba(176,32,32,.08)!important;color:var(--err);font-weight:600;
+  border-radius:4px;padding:2px 6px;display:inline-block}
+.cell-err::before{content:'⚠ ';font-size:.7rem}
+.cell-num{text-align:center;color:var(--ink3);font-size:.75rem}
+.cell-skip{text-align:center}
+
+/* Row highlight for errors */
+.row-has-err td{background:rgba(176,32,32,.03)}
+.row-has-err:hover td{background:rgba(176,32,32,.07)!important}
+
+/* Action bar */
+.insp-action-bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;
+  padding:18px;background:var(--surf);border:1px solid var(--brd);border-radius:10px;
+  margin-bottom:18px;animation:popIn .4s ease}
+.insp-action-bar .btn{width:auto;padding:11px 20px;font-size:.88rem}
+
+/* Clean banner */
+.clean-banner{text-align:center;padding:48px 24px;background:var(--surf);
+  border:1px solid var(--brd);border-radius:10px;animation:popIn .4s ease}
+.clean-icon{font-size:3.5rem;margin-bottom:14px;display:block}
+.clean-title{font-family:'Cairo',sans-serif;font-size:1.4rem;font-weight:700;color:var(--ok);margin-bottom:8px}
+.clean-sub{font-size:.86rem;color:var(--ink3)}
+
+/* ══ PROCESSOR SCREEN ════════════════════════════════════════════════════════ */
+.out-results{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:16px}
+.ri{background:var(--bg);border:1px solid var(--brd);border-radius:8px;padding:14px;
+  text-align:center;display:none;animation:popIn .35s ease}
+.ri.v{display:block}
+.ri-icon{font-size:1.6rem;margin-bottom:5px}
+.ri-name{font-size:.68rem;color:var(--ink3);word-break:break-all}
+.ri-ok{font-size:.74rem;color:var(--ok);font-weight:600;margin-top:5px}
+
+.sr{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-top:14px}
+.sb{text-align:center;padding:14px 10px;background:var(--bg);border:1px solid var(--brd);
+  border-radius:8px;transition:background .4s;animation:popIn .3s ease}
+.sn{font-family:'Cairo',sans-serif;font-size:1.7rem;font-weight:700;color:var(--acc);line-height:1}
+.sl{font-size:.68rem;color:var(--ink3);margin-top:3px}
+
+/* ══ SPINNER ═════════════════════════════════════════════════════════════════ */
+.spin{width:16px;height:16px;border:2px solid rgba(255,255,255,.3);border-top-color:#fff;
+  border-radius:50%;animation:spin .8s linear infinite;display:inline-block;vertical-align:middle;margin-left:8px}
+
+/* ══ FOOTER ══════════════════════════════════════════════════════════════════ */
+footer{text-align:center;margin-top:44px;font-size:.72rem;color:var(--ink3)}
+footer::before{content:'— ✦ —';display:block;margin-bottom:8px;color:var(--orn);opacity:.45;font-size:.9rem}
+
+/* ══ RESPONSIVE ══════════════════════════════════════════════════════════════ */
+@media(max-width:620px){
+  main{padding:34px 16px 60px}
+  h1{font-size:1.85rem}
+  .landing-grid{grid-template-columns:1fr}
+  .out-grid{grid-template-columns:repeat(3,1fr)}
+  .sr,.out-results{grid-template-columns:1fr}
+  .filter-tabs{gap:6px}
+  .insp-action-bar{flex-direction:column}
+  .insp-action-bar .btn,.insp-action-bar .btn-ghost{width:100%}
+  .ts{top:auto;bottom:20px;left:10px;flex-direction:row;border-radius:30px;padding:8px 10px}
+  .td::after{left:auto;bottom:32px;top:auto;transform:none}
+  .isb-num{font-size:1.5rem}
+}
+</style>
+</head>
+<body data-theme="parchment">
+<div class="lb"></div>
+
+<!-- Theme Switcher -->
+<div class="ts">
+  <div class="td active" data-t="parchment" title="رقّ عربي"></div>
+  <div class="td" data-t="night"     title="ليلي بنفسجي"></div>
+  <div class="td" data-t="emerald"   title="زمرّدي داكن"></div>
+  <div class="td" data-t="rose"      title="وردي ناعم"></div>
+  <div class="td" data-t="ocean"     title="أزرق بحري"></div>
+  <div class="td" data-t="engineer"  title="هندسي داكن"></div>
+</div>
+
+<!-- ════════════════════════════
+     S1 — LANDING
+════════════════════════════ -->
+<div class="screen active" id="s1">
+<main>
+  <header class="hdr">
+    <div class="ol"><span></span><i>❧</i><span></span></div>
+    <h1>محوّل <em>البيانات</em> الذكي</h1>
+    <p class="sub">اختر مصدر البيانات · تحويل · فحص · تصدير</p>
+    <div class="ol"><span></span><i>❧</i><span></span></div>
+  </header>
+  <div class="landing-grid">
+    <div class="mode-card excel-mode">
+      <span class="mode-icon">📊</span>
+      <div class="mode-title">من ملف إكسيل</div>
+      <p class="mode-sub">استخراج البيانات وتحويلها · يدعم الألفاظ المدموجة بـ "|"</p>
+      <div class="mode-badge" style="margin-bottom:14px">
+        <span class="badge badge-excel">DOCX</span>
+        <span class="badge badge-excel">JSON</span>
+      </div>
+      <div class="mode-sub-btns">
+        <button class="mode-sub-btn msb-convert" id="choose-excel-convert">⚙️ تحويل مباشر</button>
+        <button class="mode-sub-btn msb-inspect"  id="choose-excel-inspect">🔍 فحص قبل التصدير</button>
+      </div>
+    </div>
+    <div class="mode-card docx-mode" id="choose-docx">
+      <span class="mode-icon">📄</span>
+      <div class="mode-title">من ملف وورد</div>
+      <p class="mode-sub">قراءة DOCX واستخراج السجلات وإعادة تصديرها</p>
+      <div class="mode-badge" style="margin-bottom:14px">
+        <span class="badge badge-docx">DOCX</span>
+        <span class="badge badge-docx">JSON</span>
+        <span class="badge badge-docx">XLSX</span>
+      </div>
+      <div class="mode-sub-btns">
+        <button class="mode-sub-btn msb-convert" id="choose-docx-convert">⚙️ تحويل مباشر</button>
+        <button class="mode-sub-btn msb-inspect"  id="choose-docx-inspect">🔍 فحص قبل التصدير</button>
+      </div>
+    </div>
+  </div>
+  <footer>يعمل بالكامل في متصفحك · لا سيرفر · لا اتصال مطلوب</footer>
+</main>
+</div>
+
+<!-- ════════════════════════════
+     S2 — رفع الملف
+════════════════════════════ -->
+<div class="screen" id="s2">
+<main>
+  <div class="bread">
+    <span class="bread-step done" data-go="s1">① الاختيار</span>
+    <span class="bread-arrow">‹</span>
+    <span class="bread-step active">② رفع الملف</span>
+    <span class="bread-arrow">‹</span>
+    <span class="bread-step" id="bread-s3-lbl">③ الإعدادات</span>
+    <span class="bread-arrow">‹</span>
+    <span class="bread-step">④ التصدير</span>
+  </div>
+  <header class="hdr" style="margin-bottom:24px">
+    <h2>رفع <em id="s2-lbl">الملف</em></h2>
+    <p class="sub" id="s2-sub">ارفع الملف أولاً — ثم حدد الإعدادات</p>
+  </header>
+
+  <div class="card">
+    <div class="cl" id="s2-drop-lbl">رفع الملف</div>
+    <div class="dz" id="dz2">
+      <input type="file" id="fi2">
+      <span class="dz-icon" id="dz2-icon">📑</span>
+      <div class="dz-t" id="dz2-title">أسقط الملف هنا</div>
+      <div class="dz-s" id="dz2-sub">أو انقر للاختيار</div>
+    </div>
+    <div class="chip" id="chip2">📄 <span id="fn2">—</span></div>
+  </div>
+
+  <div style="display:flex;gap:12px">
+    <button class="btn-ghost" id="s2-back">← رجوع</button>
+    <button class="btn" id="s2-next" style="flex:1" disabled>التالي ← الإعدادات</button>
+  </div>
+  <footer>يعمل بالكامل في متصفحك · لا سيرفر · لا اتصال مطلوب</footer>
+</main>
+</div>
+
+<!-- ════════════════════════════
+     S3 — الإعدادات + الفحص
+════════════════════════════ -->
+<div class="screen" id="s3">
+<main>
+  <div class="bread">
+    <span class="bread-step done" data-go="s1">① الاختيار</span>
+    <span class="bread-arrow">‹</span>
+    <span class="bread-step done" data-go="s2">② رفع الملف</span>
+    <span class="bread-arrow">‹</span>
+    <span class="bread-step active">③ الإعدادات</span>
+    <span class="bread-arrow">‹</span>
+    <span class="bread-step">④ التصدير</span>
+  </div>
+  <header class="hdr" style="margin-bottom:24px">
+    <h2>الإعدادات <em id="s3-mode-lbl">والفحص</em></h2>
+    <p class="sub" id="s3-sub">حدد التصنيف والمخرجات · ثم افحص بياناتك قبل التصدير</p>
+  </header>
+
+  <!-- الإعدادات -->
+  <div class="card">
+    <div class="cl">التصنيف الرئيسي</div>
+    <div class="fg">
+      <label for="title-input">قيمة حقل title في JSON</label>
+      <input type="text" id="title-input" value="لغة" placeholder="لغة، فقه، تفسير...">
+      <span class="hint">ستُضاف إلى كل سجل في JSON تحت حقل title</span>
+    </div>
+  </div>
+
+  <div class="card">
+    <div class="cl">الملفات المُصدَّرة</div>
+    <div class="out-grid" id="out-toggles">
+      <div class="out-toggle on" data-out="docx">
+        <div class="ot-icon">📝</div><div class="ot-label">DOCX</div><div class="ot-check"></div>
+      </div>
+      <div class="out-toggle on" data-out="json">
+        <div class="ot-icon">📦</div><div class="ot-label">JSON</div><div class="ot-check"></div>
+      </div>
+      <div class="out-toggle" data-out="xlsx" id="xlsx-toggle">
+        <div class="ot-icon">📊</div><div class="ot-label">XLSX</div><div class="ot-check"></div>
+      </div>
+    </div>
+    <p class="hint" style="margin-top:12px">اختر ملفاً واحداً على الأقل</p>
+
+    <!-- خيار الفقرات — يظهر فقط عند تفعيل JSON -->
+    <div id="json-para-card" style="display:none;margin-top:16px;border:1.5px dashed var(--brd);border-radius:8px;padding:14px 16px;background:rgba(128,128,128,.03)">
+      <div style="display:flex;align-items:center;justify-content:space-between;gap:12px">
+        <div>
+          <div style="font-size:.82rem;font-weight:600;color:var(--ink2)">تقسيم المحتوى إلى فقرات في JSON</div>
+          <div style="font-size:.7rem;color:var(--ink3);margin-top:3px">يحوّل المحتوى إلى مصفوفة <code>content:[{paragraph:…}]</code> بدلاً من نص</div>
+        </div>
+        <button id="json-para-toggle" title="تفعيل/تعطيل" style="width:42px;height:24px;border-radius:12px;background:var(--brd);border:none;cursor:pointer;position:relative;flex-shrink:0;transition:background .2s">
+          <span id="json-para-knob" style="position:absolute;top:3px;right:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:right .2s;box-shadow:0 1px 3px rgba(0,0,0,.2);display:block"></span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- زر الفحص -->
+  <div class="card">
+    <div class="cl">فحص البيانات قبل التصدير</div>
+    <button class="btn" id="scan-btn">🔍 فحص وعرض النتائج</button>
+    <div class="pw" id="pw"><div class="pb" id="pbar"></div></div>
+    <div class="sp" id="sp"></div>
+  </div>
+
+  <!-- نتائج الفحص — مخفية حتى الفحص -->
+  <div id="insp-results" style="display:none">
+
+    <div class="insp-summary-bar">
+      <div class="isb-cell">
+        <div class="isb-num acc" id="isc-total">0</div>
+        <div class="isb-lbl">إجمالي السجلات</div>
+      </div>
+      <div class="isb-cell">
+        <div class="isb-num ok" id="isc-ok">0</div>
+        <div class="isb-lbl">سجلات سليمة</div>
+      </div>
+      <div class="isb-cell">
+        <div class="isb-num err" id="isc-err">0</div>
+        <div class="isb-lbl">سجلات ناقصة</div>
+      </div>
+      <div class="isb-cell">
+        <div class="isb-num" id="isc-pct" style="color:var(--ink3)">0%</div>
+        <div class="isb-lbl">نسبة الأخطاء</div>
+      </div>
+    </div>
+
+    <div class="filter-tabs">
+      <span class="ftab active" data-f="all">الكل <span class="ftab-cnt" id="fc-all">0</span></span>
+      <span class="ftab" data-f="no_kw">بلا عنوان <span class="ftab-cnt" id="fc-nkw">0</span></span>
+      <span class="ftab" data-f="no_con">بلا محتوى <span class="ftab-cnt" id="fc-nco">0</span></span>
+      <span class="ftab" data-f="no_ref">بلا توثيق <span class="ftab-cnt" id="fc-nrf">0</span></span>
+      <span class="ftab" data-f="clean">سليمة <span class="ftab-cnt" id="fc-ok">0</span></span>
+    </div>
+
+    <div class="insp-table-wrap" id="insp-table-wrap">
+      <table class="insp-table" id="insp-table">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>العنوان [keyword]</th>
+            <th>المحتوى</th>
+            <th>التوثيق &lt;ref&gt;</th>
+            <th>الحالة</th>
+          </tr>
+        </thead>
+        <tbody id="insp-tbody"></tbody>
+      </table>
+    </div>
+
+    <!-- شريط التصدير السريع -->
+    <div class="insp-action-bar">
+      <button class="btn btn-sm" id="export-docx-btn">📝 تصدير DOCX</button>
+      <button class="btn btn-sm" id="export-xlsx-btn">📊 تصدير XLSX</button>
+      <button class="btn btn-sm" id="export-json-btn">📦 تصدير JSON</button>
+      <div style="flex:1"></div>
+      <button class="btn-ghost" id="insp-to-proc-btn">التصدير الكامل ←</button>
+    </div>
+
+  </div><!-- /insp-results -->
+
+  <div style="display:flex;gap:12px;margin-top:8px">
+    <button class="btn-ghost" id="s3-back">← رجوع</button>
+  </div>
+  <footer>يعمل بالكامل في متصفحك · لا سيرفر · لا اتصال مطلوب</footer>
+</main>
+</div>
+
+<!-- ════════════════════════════
+     S4 — EXPORT
+════════════════════════════ -->
+<div class="screen" id="s4">
+<main>
+  <div class="bread">
+    <span class="bread-step done" data-go="s1">① الاختيار</span>
+    <span class="bread-arrow">‹</span>
+    <span class="bread-step done" data-go="s2">② رفع الملف</span>
+    <span class="bread-arrow">‹</span>
+    <span class="bread-step done" data-go="s3">③ الإعدادات</span>
+    <span class="bread-arrow">‹</span>
+    <span class="bread-step active">④ التصدير</span>
+  </div>
+  <header class="hdr" style="margin-bottom:24px">
+    <h2>تصدير <em>الملفات</em></h2>
+    <p class="sub" id="s4-sub"></p>
+  </header>
+  <div class="card">
+    <div class="cl">تنفيذ</div>
+    <button class="btn" id="proc-btn">⬇️ تحميل الملفات المحددة</button>
+    <div class="pw" id="pw4"><div class="pb" id="pbar4"></div></div>
+    <div class="sp" id="sp4"></div>
+    <div class="sr" id="sr4" style="display:none">
+      <div class="sb"><div class="sn" id="s4-total">0</div><div class="sl">إجمالي السجلات</div></div>
+      <div class="sb"><div class="sn" id="s4-proc">0</div><div class="sl">مُعالج</div></div>
+      <div class="sb"><div class="sn" id="s4-skip">0</div><div class="sl">مُهمَل</div></div>
+    </div>
+    <div class="out-results" id="out-results" style="display:none">
+      <div class="ri" id="res-docx"><div class="ri-icon">📝</div><div class="ri-name" id="rn-docx">—</div><div class="ri-ok">✓ تم</div></div>
+      <div class="ri" id="res-json"><div class="ri-icon">📦</div><div class="ri-name" id="rn-json">—</div><div class="ri-ok">✓ تم</div></div>
+      <div class="ri" id="res-xlsx"><div class="ri-icon">📊</div><div class="ri-name" id="rn-xlsx">—</div><div class="ri-ok">✓ تم</div></div>
+    </div>
+  </div>
+  <div style="display:flex;gap:12px">
+    <button class="btn-ghost" id="s4-back">← رجوع</button>
+    <button class="btn-ghost" id="s4-restart" style="flex:1;text-align:center">↺ ملف جديد</button>
+  </div>
+  <footer>يعمل بالكامل في متصفحك · لا سيرفر · لا اتصال مطلوب</footer>
+</main>
+</div>
+
+<!-- ════════════════════════════
+     PREVIEW MODAL
+════════════════════════════ -->
+<div id="preview-modal" style="display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.55);backdrop-filter:blur(3px);align-items:center;justify-content:center;padding:20px">
+  <div style="background:var(--surf);border:1px solid var(--brd);border-radius:14px;max-width:680px;width:100%;max-height:82vh;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.4);animation:popIn .3s ease">
+    <!-- Header -->
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:18px 22px;border-bottom:1px solid var(--brd)">
+      <div>
+        <div style="font-family:'Cairo',sans-serif;font-size:1rem;font-weight:700" id="pm-title">معاينة الملف</div>
+        <div style="font-size:.74rem;color:var(--ink3);margin-top:2px" id="pm-sub">—</div>
+      </div>
+      <button id="pm-close" style="background:none;border:none;cursor:pointer;font-size:1.4rem;color:var(--ink3);line-height:1;padding:4px 8px;border-radius:6px;transition:background .2s" onmouseover="this.style.background='var(--brd)'" onmouseout="this.style.background='none'">✕</button>
+    </div>
+    <!-- Content -->
+    <div style="flex:1;overflow-y:auto;padding:18px 22px;direction:rtl" id="pm-body"></div>
+    <!-- Footer -->
+    <div style="padding:14px 22px;border-top:1px solid var(--brd);display:flex;gap:10px;justify-content:flex-end">
+      <button class="btn-ghost" id="pm-close2" style="padding:9px 20px;font-size:.88rem">إغلاق</button>
+      <button class="btn btn-sm" id="pm-dl-again" style="min-width:140px">⬇️ تحميل مجدداً</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+
+
+// ══════════════════════════════════════════════════════════════════
+// STATE
+// ══════════════════════════════════════════════════════════════════
+const STATE = {
+  mode: null,           // 'excel' | 'docx'
+  inspect: false,       // هل يمر على شاشة الفحص
+  title: 'لغة',
+  outputs: { docx:true, json:true, xlsx:false },
+  jsonParagraphs: false, // تقسيم المحتوى إلى فقرات في JSON
+  file: null,
+  recs: null,
+};
+
+// ══════════════════════════════════════════════════════════════════
+// THEME
+// ══════════════════════════════════════════════════════════════════
+document.querySelectorAll('.td').forEach(d=>{
+  d.addEventListener('click',()=>{
+    document.body.dataset.theme=d.dataset.t;
+    document.querySelectorAll('.td').forEach(x=>x.classList.remove('active'));
+    d.classList.add('active');
+  });
+});
+
+// ══════════════════════════════════════════════════════════════════
+// SCREEN ROUTER — with directional animation
+// ══════════════════════════════════════════════════════════════════
+const SCREEN_ORDER = ['s1','s2','s3','s4'];
+
+function goto(id, back=false){
+  const cur = document.querySelector('.screen.active');
+  const nxt = document.getElementById(id);
+  if(!nxt || cur===nxt) return;
+
+  cur.classList.remove('active','anim-in','anim-back','anim-fade');
+  cur.style.display='none';
+
+  nxt.style.display='flex';
+  nxt.classList.remove('anim-in','anim-back','anim-fade');
+  // Force reflow
+  void nxt.offsetHeight;
+  nxt.classList.add(back ? 'anim-back' : 'anim-in');
+  nxt.classList.add('active');
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+// Breadcrumb clicks
+document.querySelectorAll('.bread-step[data-go]').forEach(b=>{
+  b.addEventListener('click',()=>{
+    if(b.classList.contains('done')) goto(b.dataset.go, true);
+  });
+});
+
+// ══════════════════════════════════════════════════════════════════
+// LANDING — S1
+// ══════════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════════
+// LANDING — S1 : اختيار المصدر والمسار
+// ══════════════════════════════════════════════════════════════════
+function initMode(mode, inspect){
+  STATE.mode = mode;
+  STATE.inspect = inspect;
+  STATE.file = null;
+  STATE.recs = null;
+  STATE.outputs = (mode==='docx')
+    ? {docx:true, json:true, xlsx:true}
+    : {docx:true, json:true, xlsx:false};
+  configureUploadScreen();
+  goto('s2');
+}
+
+document.getElementById('choose-excel-convert').addEventListener('click',()=> initMode('excel', false));
+document.getElementById('choose-excel-inspect').addEventListener('click',()=> initMode('excel', true));
+document.getElementById('choose-docx-convert') .addEventListener('click',()=> initMode('docx',  false));
+document.getElementById('choose-docx-inspect') .addEventListener('click',()=> initMode('docx',  true));
+
+// ══════════════════════════════════════════════════════════════════
+// S2 — رفع الملف
+// ══════════════════════════════════════════════════════════════════
+function configureUploadScreen(){
+  const isDocx = STATE.mode==='docx';
+  document.getElementById('s2-lbl').textContent      = isDocx ? 'الوورد' : 'الإكسيل';
+  document.getElementById('s2-sub').textContent      = isDocx
+    ? 'ارفع ملف DOCX — ثم نحدد الإعدادات ونفحص البيانات'
+    : 'ارفع ملف Excel — ثم نحدد الإعدادات ونفحص البيانات';
+  document.getElementById('dz2-icon').textContent    = isDocx ? '📄' : '📑';
+  document.getElementById('dz2-title').textContent   = isDocx ? 'أسقط ملف الوورد هنا' : 'أسقط ملف الإكسيل هنا';
+  document.getElementById('dz2-sub').textContent     = isDocx ? 'docx فقط' : 'xlsx · xls';
+  document.getElementById('fi2').accept              = isDocx ? '.docx' : '.xlsx,.xls';
+  // reset
+  document.getElementById('chip2').classList.remove('v');
+  document.getElementById('fn2').textContent = '—';
+  document.getElementById('s2-next').disabled = true;
+}
+
+const dz2El = document.getElementById('dz2');
+const fi2El = document.getElementById('fi2');
+
+function pickFile2(f){
+  if(!f) return;
+  STATE.file = f;
+  STATE.recs = null; // ملف جديد → امسح السجلات القديمة
+  document.getElementById('fn2').textContent = f.name;
+  document.getElementById('chip2').classList.add('v');
+  document.getElementById('s2-next').disabled = false;
+}
+fi2El.addEventListener('change', e => pickFile2(e.target.files[0]));
+dz2El.addEventListener('dragover', e=>{ e.preventDefault(); dz2El.classList.add('over'); });
+dz2El.addEventListener('dragleave', ()=> dz2El.classList.remove('over'));
+dz2El.addEventListener('drop', e=>{ e.preventDefault(); dz2El.classList.remove('over'); pickFile2(e.dataTransfer.files[0]); });
+
+document.getElementById('s2-back').addEventListener('click', ()=> goto('s1', true));
+document.getElementById('s2-next').addEventListener('click', ()=>{
+  if(!STATE.file) return;
+  configureSettingsScreen();
+  goto('s3');
+});
+
+// ══════════════════════════════════════════════════════════════════
+// S3 — الإعدادات + الفحص
+// ══════════════════════════════════════════════════════════════════
+function configureSettingsScreen(){
+  const isDocx = STATE.mode==='docx';
+  document.getElementById('s3-mode-lbl').textContent = STATE.inspect ? 'والفحص' : '';
+  document.getElementById('s3-sub').textContent = STATE.inspect
+    ? 'حدد الإعدادات · ثم افحص بياناتك قبل التصدير'
+    : 'حدد الإعدادات · ثم انتقل للتصدير المباشر';
+
+  // XLSX للوورد فقط
+  document.getElementById('xlsx-toggle').style.display = isDocx ? '' : 'none';
+
+  // مزامنة الـ toggles
+  document.querySelectorAll('.out-toggle').forEach(t=>{
+    t.classList.toggle('on', !!STATE.outputs[t.dataset.out]);
+  });
+  document.getElementById('title-input').value = STATE.title;
+
+  // مزامنة toggle الفقرات وظهور البطاقة
+  syncParaToggleUI();
+  updateJsonParaCard();
+
+  // إعادة تعيين نتائج الفحص
+  document.getElementById('insp-results').style.display = 'none';
+  document.getElementById('pw').classList.remove('v');
+  document.getElementById('pbar').style.width = '0%';
+  document.getElementById('sp').className = 'sp';
+  document.getElementById('sp').innerHTML = '';
+}
+
+// Output toggles
+document.querySelectorAll('.out-toggle').forEach(t=>{
+  t.addEventListener('click',()=>{
+    const k = t.dataset.out;
+    STATE.outputs[k] = !STATE.outputs[k];
+    t.classList.toggle('on', STATE.outputs[k]);
+    updateJsonParaCard();
+  });
+});
+
+// JSON paragraphs toggle
+function syncParaToggleUI(){
+  const btn   = document.getElementById('json-para-toggle');
+  const knob  = document.getElementById('json-para-knob');
+  btn.style.background = STATE.jsonParagraphs ? 'var(--acc)' : 'var(--brd)';
+  knob.style.right     = STATE.jsonParagraphs ? 'calc(100% - 21px)' : '3px';
+}
+function updateJsonParaCard(){
+  document.getElementById('json-para-card').style.display =
+    STATE.outputs.json ? '' : 'none';
+}
+document.getElementById('json-para-toggle').addEventListener('click',()=>{
+  STATE.jsonParagraphs = !STATE.jsonParagraphs;
+  syncParaToggleUI();
+});
+
+document.getElementById('s3-back').addEventListener('click', ()=> goto('s2', true));
+
+// ══════════════════════════════════════════════════════════════════
+// S3 — SCAN BUTTON
+// ══════════════════════════════════════════════════════════════════
+const spEl   = document.getElementById('sp');
+const pwEl   = document.getElementById('pw');
+const pbarEl = document.getElementById('pbar');
+function setS(t,h){ spEl.className='sp '+t; spEl.innerHTML=h; }
+function setP(p){
+  pwEl.classList.add('v');
+  if(p===0){ pbarEl.classList.add('shim'); pbarEl.style.width='100%'; }
+
+  else      { pbarEl.classList.remove('shim'); pbarEl.style.width=p+'%'; }
+}
+
+document.getElementById('scan-btn').addEventListener('click', async()=>{
+  if(!STATE.file){ setS('error','❌ لا يوجد ملف. ارجع وارفع الملف أولاً.'); return; }
+
+  // حفظ الإعدادات
+  if(!Object.values(STATE.outputs).some(Boolean)){
+    setS('error','❌ اختر ملفاً واحداً على الأقل للتصدير.'); return;
+  }
+  STATE.title = document.getElementById('title-input').value.trim() || 'لغة';
+
+  const btn = document.getElementById('scan-btn');
+  btn.disabled = true;
+  btn.innerHTML = 'جارٍ الفحص... <span class="spin"></span>';
+  document.getElementById('insp-results').style.display = 'none';
+  setP(0); setS('info','⏳ جارٍ قراءة الملف...');
+
+  try{
+    const buf = await STATE.file.arrayBuffer();
+    setP(30);
+    let recs, totalRows=0, skipped=0;
+
+    if(STATE.mode==='excel'){
+      setS('info','🔍 تحليل بيانات الإكسيل...');
+      const res = await readExcelRecords(buf);
+      recs=res.recs; totalRows=res.totalRows; skipped=res.skipped;
+    } else {
+      setS('info','🔍 قراءة بنية الوورد...');
+      recs = await readDocxRecords(buf);
+      totalRows = recs.length;
+    }
+    setP(70);
+
+    if(!recs.length) throw new Error('لم يُعثر على سجلات صالحة في الملف.');
+
+    STATE.recs = recs;
+    renderInspect(recs, totalRows, skipped);
+    setP(100);
+
+    const errCount = recs.filter(r=>isErrRec(r)).length;
+    if(errCount===0){
+      setS('success','✅ الملف سليم تماماً — يمكنك التصدير مباشرة.');
+    } else {
+      setS('info','⚠️ <strong>'+errCount+'</strong> سجل ناقص — راجع الجدول أدناه ثم صدّر.');
+    }
+  }catch(err){
+    pbarEl.classList.remove('shim');
+    pwEl.classList.remove('v');
+    setS('error','❌ '+err.message);
+    console.error(err);
+  }finally{
+    btn.disabled=false; btn.innerHTML='🔍 فحص وعرض النتائج';
+  }
+});
+
+// ── RENDER INSPECT TABLE ─────────────────────────────────────────
+let CURRENT_FILTER = 'all';
+let ALL_RECS = [];
+
+function renderInspect(recs, totalRows, skipped){
+  ALL_RECS = recs;
+  const total = recs.length;
+  const errRecs = recs.filter(r=>isErrRec(r));
+  const okRecs  = total - errRecs.length;
+  const noKw  = recs.filter(r=>!r.keyword||r.keyword==='[]:').length;
+  const noCon = recs.filter(r=>!r.content).length;
+  const noRef = recs.filter(r=>!r.reference||r.reference==='<>').length;
+  const pct   = total ? Math.round(errRecs.length/total*100) : 0;
+
+  // Summary bar
+  document.getElementById('isc-total').textContent = total;
+  document.getElementById('isc-ok').textContent    = okRecs;
+  document.getElementById('isc-err').textContent   = errRecs.length;
+  document.getElementById('isc-pct').textContent   = pct+'%';
+
+  // Filter counts
+  document.getElementById('fc-all').textContent = total;
+  document.getElementById('fc-nkw').textContent = noKw;
+  document.getElementById('fc-nco').textContent = noCon;
+  document.getElementById('fc-nrf').textContent = noRef;
+  document.getElementById('fc-ok').textContent  = okRecs;
+
+  CURRENT_FILTER = 'all';
+  document.querySelectorAll('.ftab').forEach(t=>t.classList.remove('active'));
+  document.querySelector('.ftab[data-f="all"]').classList.add('active');
+
+  renderTable(recs);
+  document.getElementById('insp-results').style.display='';
+}
+
+function isErrRec(r){
+  return !r.keyword||r.keyword==='[]:' || !r.content || !r.reference||r.reference==='<>';
+}
+
+function getErrTags(r){
+  const t=[];
+  if(!r.keyword||r.keyword==='[]:') t.push('no_kw');
+  if(!r.content) t.push('no_con');
+  if(!r.reference||r.reference==='<>') t.push('no_ref');
+  return t;
+}
+
+function renderTable(recs){
+  const tbody = document.getElementById('insp-tbody');
+  let filtered;
+  if(CURRENT_FILTER==='all') filtered=recs;
+  else if(CURRENT_FILTER==='clean') filtered=recs.filter(r=>!isErrRec(r));
+  else filtered=recs.filter(r=>getErrTags(r).includes(CURRENT_FILTER));
+
+  tbody.innerHTML='';
+  filtered.forEach((r,i)=>{
+    const errs = getErrTags(r);
+    const hasErr = errs.length>0;
+    const tr = document.createElement('tr');
+    if(hasErr) tr.className='row-has-err';
+    tr.style.animationDelay = Math.min(i*0.03,0.5)+'s';
+
+    const kwOk  = !errs.includes('no_kw');
+    const conOk = !errs.includes('no_con');
+    const refOk = !errs.includes('no_ref');
+
+    tr.innerHTML =
+      '<td class="cell-num">'+(i+1)+'</td>'+
+      '<td>'+(kwOk
+        ? '<span class="cell-ok">'+esc(r.keyword)+'</span>'
+        : '<span class="cell-err">فارغ</span>')+'</td>'+
+      '<td>'+(conOk
+        ? '<span class="cell-ok">'+esc(r.content.substring(0,60))+(r.content.length>60?'…':'')+'</span>'
+        : '<span class="cell-err">فارغ</span>')+'</td>'+
+      '<td>'+(refOk
+        ? '<span class="cell-ok">'+esc(r.reference)+'</span>'
+        : '<span class="cell-err">فارغ</span>')+'</td>'+
+      '<td class="cell-skip">'+(hasErr
+        ? '<span style="color:var(--err);font-size:.75rem;font-weight:700">⚠</span>'
+        : '<span style="color:var(--ok);font-size:.75rem">✓</span>')+'</td>';
+    tbody.appendChild(tr);
+  });
+
+  // Show/hide table
+  document.getElementById('insp-table-wrap').style.display = filtered.length ? '' : 'none';
+  if(!filtered.length){
+    const msg = document.createElement('div');
+    msg.style.cssText='text-align:center;padding:32px;color:var(--ink3);font-size:.88rem';
+    msg.textContent='لا توجد سجلات في هذا التصنيف';
+    document.getElementById('insp-table-wrap').before(msg);
+  }
+}
+
+function esc(s){ return String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+
+// Filter tab clicks
+document.querySelectorAll('.ftab').forEach(t=>{
+  t.addEventListener('click',()=>{
+    document.querySelectorAll('.ftab').forEach(x=>x.classList.remove('active'));
+    t.classList.add('active');
+    CURRENT_FILTER=t.dataset.f;
+    renderTable(ALL_RECS);
+  });
+});
+
+// ══════════════════════════════════════════════════════════════════
+// PREVIEW MODAL
+// ══════════════════════════════════════════════════════════════════
+let LAST_DL = null; // {blob, name} للتحميل المجدد
+
+function showPreview(blob, name, recs, type){
+  LAST_DL = {blob, name};
+  const modal = document.getElementById('preview-modal');
+  document.getElementById('pm-title').textContent = 'معاينة: ' + name;
+  const body  = document.getElementById('pm-body');
+
+  if(type === 'json'){
+    const arr = JSON.parse(new TextDecoder().decode(new Uint8Array(
+      /* read blob sync via FileReader */ []
+    )));
+    // نعرض JSON مُنسَّق مباشرة من recs
+    const preview = recs.slice(0,15).map(r=>{
+      const obj = {specialWord: r.specialWord, content: r.content.substring(0,80)+'…', reference: r.reference};
+      return `<div style="border:1px solid var(--brd);border-radius:6px;padding:10px 12px;margin-bottom:8px;font-size:.78rem;font-family:monospace;direction:ltr">${esc(JSON.stringify(obj,null,2))}</div>`;
+    }).join('');
+    body.innerHTML = preview + (recs.length>15 ? `<div style="text-align:center;color:var(--ink3);padding:12px;font-size:.8rem">… و${recs.length-15} سجل آخر</div>` : '');
+  } else if(type === 'xlsx'){
+    // جدول مبسط
+    const rows = recs.slice(0,20).map((r,i)=>
+      `<tr style="animation:slideRow .2s ease both;animation-delay:${i*0.02}s">
+        <td class="cell-num">${i+1}</td>
+        <td style="padding:8px 10px;border-bottom:1px solid var(--brd);font-size:.8rem">${esc(r.keyword)}</td>
+        <td style="padding:8px 10px;border-bottom:1px solid var(--brd);font-size:.78rem;color:var(--ink3)">${esc(r.content.substring(0,50))}…</td>
+        <td style="padding:8px 10px;border-bottom:1px solid var(--brd);font-size:.75rem;color:var(--ok)">${esc(r.reference)}</td>
+      </tr>`
+    ).join('');
+    body.innerHTML = `<table style="width:100%;border-collapse:collapse"><thead><tr>
+      <th style="padding:8px;background:var(--btn);color:var(--btnfg);font-size:.7rem;text-align:right">#</th>
+      <th style="padding:8px;background:var(--btn);color:var(--btnfg);font-size:.7rem;text-align:right">الكلمة</th>
+      <th style="padding:8px;background:var(--btn);color:var(--btnfg);font-size:.7rem;text-align:right">المحتوى</th>
+      <th style="padding:8px;background:var(--btn);color:var(--btnfg);font-size:.7rem;text-align:right">التوثيق</th>
+    </tr></thead><tbody>${rows}</tbody></table>` +
+    (recs.length>20 ? `<div style="text-align:center;color:var(--ink3);padding:12px;font-size:.8rem">… و${recs.length-20} سجل آخر</div>` : '');
+  } else {
+    // docx — نعرض النصوص
+    const preview = recs.slice(0,15).map((r,i)=>{
+      const hasErr = isErrRec(r);
+      const col = hasErr ? 'var(--err)' : 'var(--ink2)';
+      return `<div style="border-right:3px solid ${hasErr?'var(--err)':'var(--brd)'};padding:8px 12px;margin-bottom:8px;border-radius:0 6px 6px 0">
+        <div style="font-weight:700;font-size:.85rem;color:${col}">${esc(r.keyword)}</div>
+        <div style="font-size:.78rem;color:var(--ink3);margin-top:3px">${esc(r.content.substring(0,80))}…</div>
+        <div style="font-size:.72rem;color:var(--ok);margin-top:3px">${esc(r.reference)}</div>
+      </div>`;
+    }).join('');
+    body.innerHTML = preview + (recs.length>15 ? `<div style="text-align:center;color:var(--ink3);padding:12px;font-size:.8rem">… و${recs.length-15} سجل آخر</div>` : '');
+  }
+
+  document.getElementById('pm-sub').textContent = recs.length + ' سجل · ' + name;
+  modal.style.display = 'flex';
+}
+
+document.getElementById('pm-close').addEventListener('click', ()=> document.getElementById('preview-modal').style.display='none');
+document.getElementById('pm-close2').addEventListener('click',()=> document.getElementById('preview-modal').style.display='none');
+document.getElementById('preview-modal').addEventListener('click', e=>{
+  if(e.target===document.getElementById('preview-modal'))
+    document.getElementById('preview-modal').style.display='none';
+});
+document.getElementById('pm-dl-again').addEventListener('click',()=>{
+  if(LAST_DL) dl(LAST_DL.blob, LAST_DL.name);
+});
+
+// دالة تحميل مع فتح المعاينة
+function dlWithPreview(blob, name, recs, type){
+  dl(blob, name);
+  showPreview(blob, name, recs, type);
+}
+
+// ══════════════════════════════════════════════════════════════════
+// Quick export buttons from inspect screen
+// تُصدّر السجلات المرشَّحة حالياً (الأخطاء أو الكل)
+// ══════════════════════════════════════════════════════════════════
+function getExportRecs(){
+  // إذا كان الفلتر على "الكل" أو "سليمة" → صدّر الكل
+  // إذا كان على أي فئة خطأ → صدّر الأخطاء فقط مع التمييز
+  const errFilters = ['no_kw','no_con','no_ref'];
+  const isErrFilter = errFilters.includes(CURRENT_FILTER);
+  if(isErrFilter){
+    return { recs: ALL_RECS.filter(r=>getErrTags(r).includes(CURRENT_FILTER)), markErrors: true };
+  }
+  return { recs: ALL_RECS, markErrors: false };
+}
+
+document.getElementById('export-docx-btn').addEventListener('click',()=>{
+  if(!STATE.recs||!STATE.file) return;
+  const {recs, markErrors} = getExportRecs();
+  const name = outName(STATE.file,'docx');
+  const blob = buildDocxBlob(recs, markErrors);
+  dlWithPreview(blob, name, recs, 'docx');
+});
+document.getElementById('export-xlsx-btn').addEventListener('click',()=>{
+  if(!STATE.recs||!STATE.file) return;
+  const {recs} = getExportRecs();
+  const name = outName(STATE.file,'xlsx');
+  const blob = buildXlsxBlob(recs);
+  dlWithPreview(blob, name, recs, 'xlsx');
+});
+document.getElementById('export-json-btn').addEventListener('click',()=>{
+  if(!STATE.recs||!STATE.file) return;
+  const {recs} = getExportRecs();
+  const name = outName(STATE.file,'json');
+  const blob = buildJsonBlob(recs, STATE.title, STATE.jsonParagraphs);
+  dlWithPreview(blob, name, recs, 'json');
+});
+
+// Proceed to full export
+document.getElementById('insp-to-proc-btn').addEventListener('click',()=>{
+  STATE.title = document.getElementById('title-input').value.trim() || 'لغة';
+  configureExport(); goto('s4');
+});
+
+document.getElementById('s3-back').addEventListener('click',()=>goto('s2',true));
+
+// ══════════════════════════════════════════════════════════════════
+// EXPORT — S4
+// ══════════════════════════════════════════════════════════════════
+function configureExport(){
+  document.getElementById('s4-sub').textContent = STATE.recs
+    ? STATE.recs.length + ' سجل جاهز للتصدير'
+    : 'اضغط التصدير — سيُقرأ الملف ويُصدَّر مباشرة';
+}
+
+const sp4El=document.getElementById('sp4');
+const pw4El=document.getElementById('pw4'),pb4El=document.getElementById('pbar4');
+function setS4(t,h){sp4El.className='sp '+t;sp4El.innerHTML=h;}
+function setP4(p){pw4El.classList.add('v');pb4El.style.width=p+'%';}
+
+document.getElementById('proc-btn').addEventListener('click',async()=>{
+  const btn=document.getElementById('proc-btn');
+  btn.disabled=true;
+  btn.innerHTML='جارٍ التصدير... <span class="spin"></span>';
+  document.getElementById('sr4').style.display='none';
+  document.getElementById('out-results').style.display='none';
+  setP4(5); setS4('info','⏳ جارٍ التحضير...');
+
+  try{
+    let recs = STATE.recs;
+
+    if(!recs){
+      if(!STATE.file) throw new Error('لا يوجد ملف. ارجع وارفع الملف أولاً.');
+      const buf = await STATE.file.arrayBuffer();
+      setP4(25);
+      if(STATE.mode==='excel'){
+        const res = await readExcelRecords(buf);
+        recs = res.recs;
+      } else {
+        recs = await readDocxRecords(buf);
+      }
+      if(!recs.length) throw new Error('لم يُعثر على سجلات في الملف.');
+      STATE.recs = recs;
+    }
+
+    // حفظ الإعدادات إن جاء من S3 مباشرة (لا من inspect)
+    STATE.title = document.getElementById('title-input').value.trim() || STATE.title;
+
+    setP4(45);
+    setS4('info','✅ '+recs.length+' سجل · بناء الملفات...');
+
+    const dl_items=[], safe=ext=>STATE.file ? outName(STATE.file,ext) : 'output.'+ext;
+    let pct=50;
+
+    if(STATE.outputs.docx){
+      const n=safe('docx'); const b=buildDocxBlob(recs,false);
+      dl(b,n);
+      dl_items.push({id:'res-docx',nm:'rn-docx',name:n,blob:b,type:'docx'}); setP4(pct+=16);
+    }
+    if(STATE.outputs.json){
+      const n=safe('json'); const b=buildJsonBlob(recs, STATE.title, STATE.jsonParagraphs);
+      dl(b,n);
+      dl_items.push({id:'res-json',nm:'rn-json',name:n,blob:b,type:'json'}); setP4(pct+=16);
+    }
+    if(STATE.outputs.xlsx){
+      const n=safe('xlsx'); const b=buildXlsxBlob(recs);
+      dl(b,n);
+      dl_items.push({id:'res-xlsx',nm:'rn-xlsx',name:n,blob:b,type:'xlsx'}); setP4(pct+=16);
+    }
+
+    setP4(100);
+    setS4('success','🎉 تم التصدير! '+dl_items.map(d=>'<strong>'+d.name+'</strong>').join(' + '));
+
+    document.getElementById('s4-total').textContent=recs.length;
+    document.getElementById('s4-proc').textContent=recs.length;
+    document.getElementById('s4-skip').textContent=0;
+    document.getElementById('sr4').style.display='grid';
+    document.getElementById('out-results').style.display='grid';
+    dl_items.forEach(d=>{
+      const el=document.getElementById(d.id);
+      document.getElementById(d.nm).textContent=d.name;
+      el.classList.add('v');
+    });
+
+    // فتح معاينة أول ملف مُصدَّر
+    if(dl_items.length){
+      const first = dl_items[0];
+      showPreview(first.blob, first.name, recs, first.type);
+    }
+
+  }catch(err){
+    pb4El.style.width='0%';
+    setS4('error','❌ '+err.message);
+    console.error(err);
+  }finally{
+    btn.disabled=false; btn.innerHTML='⬇️ تحميل الملفات المحددة';
+  }
+});
+
+document.getElementById('s4-back').addEventListener('click',()=> goto('s3', true));
+document.getElementById('s4-restart').addEventListener('click',()=>{
+  STATE.file=null; STATE.recs=null;
+  document.querySelectorAll('.screen').forEach(s=>{
+    s.classList.remove('active'); s.style.display='';
+  });
+  goto('s1', true);
+});
+
+
+
+// ══════════════════════════════════════════════════════════════════
+// CORE HELPERS
+// ══════════════════════════════════════════════════════════════════
+const escXml = s=>String(s||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+const exSW   = r=>String(r||'').trim().replace(/^\[|\]$/g,'').trim().replace(/:+$/,'').trim();
+const sanKw  = r=>`[${exSW(r)}]:`;
+const sanRef = r=>{ const v=String(r||'').trim().replace(/^<|>$/g,'').trim(); return `<${v}>`; };
+const sanCon = r=>{
+  let c=String(r||'').trim();
+  // إزالة نمط ". :" بكل أشكاله من البداية
+  c=c.replace(/^[\s]*\.?\s*:\s*/,'').replace(/^[\s.:؛]+/,'');
+  return c.replace(/\r?\n/g,' ').replace(/\s{2,}/g,' ').trim();
+};
+
+// expandRow defined above
+
+// outName defined above
+
+// dl defined above
+
+function showResult(id, name){
+  const el=document.getElementById(id);
+  el.querySelector('.ri-name').textContent=name;
+  el.classList.add('v');
+}
+
+const CRC=new Uint32Array(256);
+for(let i=0;i<256;i++){let c=i;for(let j=0;j<8;j++)c=(c&1)?(0xEDB88320^(c>>>1)):(c>>>1);CRC[i]=c;}
+
+function crc32(b){let c=0xFFFFFFFF;for(const x of b)c=CRC[(c^x)&0xFF]^(c>>>8);return(c^0xFFFFFFFF)>>>0;}
+function u32(n){const b=new Uint8Array(4);new DataView(b.buffer).setUint32(0,n,true);return b;}
+function u16(n){const b=new Uint8Array(2);new DataView(b.buffer).setUint16(0,n,true);return b;}
+function cat(arr){let n=0;for(const a of arr)n+=a.length;const r=new Uint8Array(n);let o=0;for(const a of arr){r.set(a,o);o+=a.length;}return r;}
+function zipEntry(name,text){
+  const enc=new TextEncoder(), nb=enc.encode(name), db=enc.encode(text);
+  const crc=crc32(db), sz=db.length;
+  const lh=cat([new Uint8Array([0x50,0x4B,0x03,0x04]),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(crc),u32(sz),u32(sz),u16(nb.length),u16(0),nb,db]);
+  return {lh,nb,crc,sz};
+}
+function buildZip(files){
+  const entries=[]; let off=0;
+  for(const f of files){const e=zipEntry(f.name,f.data);entries.push({...e,off});off+=e.lh.length;}
+  const cds=entries.map(e=>cat([new Uint8Array([0x50,0x4B,0x01,0x02]),u16(20),u16(20),u16(0x0800),u16(0),u16(0),u16(0),u32(e.crc),u32(e.sz),u32(e.sz),u16(e.nb.length),u16(0),u16(0),u16(0),u16(0),u32(0),u32(e.off),e.nb]));
+  const cdb=cat(cds);
+  const eocd=cat([new Uint8Array([0x50,0x4B,0x05,0x06]),u16(0),u16(0),u16(entries.length),u16(entries.length),u32(cdb.length),u32(off),u16(0)]);
+  return cat([...entries.map(e=>e.lh),cdb,eocd]);
+}
+// Download blob
+function dl(blob, name){
+  const url=URL.createObjectURL(blob);
+  const a=Object.assign(document.createElement('a'),{href:url,download:name});
+  document.body.appendChild(a); a.click();
+  setTimeout(()=>{URL.revokeObjectURL(url);a.remove()},1500);
+}
+// اسم ملف التصدير
+function outName(file, ext){
+  return file.name.replace(/\.[^.]+$/,'') + '.' + ext;
+}
+// تفكيك الألفاظ المدموجة بـ "|"
+function expandRow(rawKw, rawCon, rawRef, paragraphs){
+  const ref=sanRef(rawRef), content=sanCon(rawCon);
+  const paras = paragraphs || null;
+  return String(rawKw||'').split('|').map(s=>s.trim()).filter(Boolean).map(p=>({
+    keyword:p, specialWord:exSW(p), rawKw:sanKw(p), content, reference:ref,
+    paragraphs: paras
+  }));
+}
+
+// ══════════════════════════════════════════════════════════════════
+// DOCX FORMAT BUILDER
+// ══════════════════════════════════════════════════════════════════
+const FONT = 'Traditional Arabic';
+const SZ   = '28'; // 14pt × 2
+function rF(){ return `<w:rFonts w:ascii="${FONT}" w:hAnsi="${FONT}" w:cs="${FONT}" w:eastAsia="${FONT}"/>`; }
+function rpr(hex,bold,italic){
+  let r=`${rF()}<w:sz w:val="${SZ}"/><w:szCs w:val="${SZ}"/><w:color w:val="${hex}"/><w:u w:val="none"/>`;
+  if(bold)   r+=`<w:b/><w:bCs/>`;
+  if(italic) r+=`<w:i/><w:iCs/>`;
+  return r;
+}
+function ppr(before,after){
+  return `<w:pPr><w:bidi/><w:jc w:val="right"/><w:spacing w:before="${before}" w:after="${after}" w:line="276" w:lineRule="auto"/></w:pPr>`;
+}
+function wpara(text,rp,before,after){
+  return `<w:p>${ppr(before,after)}<w:r><w:rPr>${rp}</w:rPr><w:t xml:space="preserve">${escXml(text)}</w:t></w:r></w:p>\n`;
+}
+// ── buildDocXml مع دعم تمييز سجلات خاطئة بالأحمر ────────────────
+function buildDocXml(recs, markErrors=false){
+  let body='';
+  recs.forEach((r,i)=>{
+    const hasErr = markErrors && isErrRec(r);
+    const kwColor  = hasErr ? 'CC0000' : '1F3864';
+    const conColor = hasErr ? 'CC0000' : '000000';
+    body += wpara(r.rawKw, rpr(kwColor,true,false), i===0?'0':'240','0');
+    if(r.paragraphs && r.paragraphs.length){
+      r.paragraphs.forEach(p=>{
+        body += wpara(p.paragraph, rpr(conColor,false,false), '0','0');
+      });
+    } else {
+      body += wpara(r.content, rpr(conColor,false,false), '0','0');
+    }
+    body += wpara(r.reference, rpr('FF0000',false,true), '0','0');
+  });
+  return `<?xml version="1.0" encoding="UTF-8" standalone="yes"?><w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>${body}<w:sectPr><w:pgSz w:w="12240" w:h="15840"/><w:pgMar w:top="1440" w:right="1800" w:bottom="1440" w:left="1800"/><w:bidi/></w:sectPr></w:body></w:document>`;
+}
+function buildDocxBlob(recs, markErrors=false){
+  const xml=buildDocXml(recs, markErrors);
+  const rels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/></Relationships>`;
+  const wRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"></Relationships>`;
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/></Types>`;
+  const zip=buildZip([{name:'[Content_Types].xml',data:ct},{name:'_rels/.rels',data:rels},{name:'word/document.xml',data:xml},{name:'word/_rels/document.xml.rels',data:wRels}]);
+  return new Blob([zip],{type:'application/vnd.openxmlformats-officedocument.wordprocessingml.document'});
+}
+
+// ══════════════════════════════════════════════════════════════════
+// XLSX BUILDER
+// ══════════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════════════════════
+// XLSX BUILDER — raw XLSX XML (no library)
+// ══════════════════════════════════════════════════════════════════════════════
+function buildXlsxBlob(recs){
+  // Shared strings
+  const strs=[], strIdx={};
+  function si(s){ s=String(s||''); if(strIdx[s]===undefined){strIdx[s]=strs.length;strs.push(s);}return strIdx[s]; }
+
+  // Headers: A=رقم, B=التوثيق, C=الكلمة المفتاحية, D=المحتوى
+  const hA=si('رقم'), hB=si('التوثيق'), hC=si('الكلمة المفتاحية'), hD=si('المحتوى');
+
+  let rows=`<row r="1"><c r="A1" t="s"><v>${hA}</v></c><c r="B1" t="s"><v>${hB}</v></c><c r="C1" t="s"><v>${hC}</v></c><c r="D1" t="s"><v>${hD}</v></c></row>`;
+  recs.forEach((r,i)=>{
+    const n=i+2;
+    const ref=si(r.reference), kw=si(r.rawKw), con=si(r.content);
+    rows+=`<row r="${n}"><c r="A${n}"><v>${i+1}</v></c><c r="B${n}" t="s"><v>${ref}</v></c><c r="C${n}" t="s"><v>${kw}</v></c><c r="D${n}" t="s"><v>${con}</v></c></row>`;
+  });
+
+  const escS=s=>s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  const sharedXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><sst xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" count="${strs.length}" uniqueCount="${strs.length}">${strs.map(s=>`<si><t xml:space="preserve">${escS(s)}</t></si>`).join('')}</sst>`;
+
+  const sheetXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetData>${rows}</sheetData></worksheet>`;
+  const wbXml=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="البيانات" sheetId="1" r:id="rId1"/></sheets></workbook>`;
+  const wbRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/sharedStrings" Target="sharedStrings.xml"/></Relationships>`;
+  const pkgRels=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>`;
+  const ct=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/sharedStrings.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sharedStrings+xml"/></Types>`;
+
+  const zip=buildZip([
+    {name:'[Content_Types].xml',data:ct},
+    {name:'_rels/.rels',data:pkgRels},
+    {name:'xl/workbook.xml',data:wbXml},
+    {name:'xl/_rels/workbook.xml.rels',data:wbRels},
+    {name:'xl/worksheets/sheet1.xml',data:sheetXml},
+    {name:'xl/sharedStrings.xml',data:sharedXml},
+  ]);
+  return new Blob([zip],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'});
+}
+
+// ══════════════════════════════════════════════════════════════════
+// JSON BUILDER
+// ══════════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════════════════════
+// JSON BUILDER
+// ══════════════════════════════════════════════════════════════════════════════
+function buildJsonBlob(recs, title, useParagraphs){
+  const arr=recs.map(r=>{
+    const obj={title, specialWord:r.specialWord};
+    if(useParagraphs && r.paragraphs && r.paragraphs.length){
+      obj.content=r.paragraphs.map(p=>({paragraph:p.paragraph}));
+    } else {
+      obj.content=r.content;
+    }
+    obj.reference=r.reference;
+    obj.paid='free';
+    return obj;
+  });
+  return new Blob([JSON.stringify(arr,null,2)],{type:'application/json;charset=utf-8'});
+}
+
+// ══════════════════════════════════════════════════════════════════════════════
+// DOCX READER — يستخدم JSZip لفك الضغط بشكل صحيح (Deflate + STORE)
+// ══════════════════════════════════════════════════════════════════════════════
+async function readDocxRecords(arrayBuffer){
+
+  // ── 1. فك ضغط ZIP ───────────────────────────────────────────────────────────
+  let zip;
+  try { zip = await JSZip.loadAsync(arrayBuffer); }
+  catch(e){ throw new Error('فشل فتح الملف كـ ZIP. تأكد أن الملف بصيغة .docx صحيحة.'); }
+
+  const docEntry = zip.file('word/document.xml');
+  if(!docEntry) throw new Error('لم يُعثر على word/document.xml داخل الملف.');
+
+  const xmlStr = await docEntry.async('string');
+
+  // ── 2. تحليل XML ────────────────────────────────────────────────────────────
+  const parser  = new DOMParser();
+  const xmlDoc  = parser.parseFromString(xmlStr, 'application/xml');
+  const parseErr = xmlDoc.querySelector('parsererror');
+  if(parseErr) throw new Error('ملف XML تالف داخل الـ docx.');
+
+  const NS       = 'http://schemas.openxmlformats.org/wordprocessingml/2006/main';
+  const paraNodes = xmlDoc.getElementsByTagNameNS(NS, 'p');
+
+  // ── 3. استخراج نص كل فقرة ───────────────────────────────────────────────────
+  const texts = [];
+  for(const p of paraNodes){
+    const tNodes = p.getElementsByTagNameNS(NS, 't');
+    let t = '';
+    for(const tn of tNodes) t += tn.textContent;
+    t = t.trim();
+    if(t) texts.push(t);
+  }
+  if(!texts.length) throw new Error('لم يُعثر على نصوص في الملف. تأكد أن الملف غير فارغ.');
+
+  // ── 4. تصنيف الأسطر ─────────────────────────────────────────────────────────
+  // keyword : [الكلمة]  أو  [الكلمة]:  أو  #الكلمة@
+  // reference: <التوثيق>
+  // content : كل ما عدا ذلك
+  const isKw  = t => /^\s*\[.+?\]:?\s*$/.test(t) || /^\s*#.+?@\s*$/.test(t);
+  const isRef = t => /^\s*<.+?>\s*$/.test(t);
+
+  function extractKwText(t){
+    t = t.trim();
+    if(/^#/.test(t)) return t.replace(/^#\s*|\s*@\s*$/g,'').trim();
+    return t.replace(/^\[\s*|\s*\]:?\s*$/g,'').trim();
+  }
+
+  // ── 5. بناء السجلات ──────────────────────────────────────────────────────────
+  const rawRecs = [];
+  let j = 0;
+  while(j < texts.length){
+    if(isKw(texts[j])){
+      const kwRaw = texts[j];
+      let contentParts = [], ref = '';
+      j++;
+      while(j < texts.length && !isKw(texts[j])){
+        if(isRef(texts[j])){ ref = texts[j].trim(); j++; break; }
+        contentParts.push(texts[j].trim());
+        j++;
+      }
+      const rawCon     = contentParts.join(' ');
+      const paragraphs = contentParts.map(p => ({paragraph: p}));
+      const kwClean    = extractKwText(kwRaw);
+      if(kwClean) rawRecs.push({rawKw: kwClean, rawCon, rawRef: ref, paragraphs});
+    } else { j++; }
+  }
+
+  if(!rawRecs.length){
+    const sample = texts.slice(0,5).join(' | ');
+    throw new Error(
+      'لم يُعثر على سجلات. تأكد أن العناوين بالصيغة [كلمة]: أو #كلمة@\n' +
+      'أول سطور الملف: ' + sample
+    );
+  }
+
+  // ── 6. تفكيك الألفاظ المدموجة بـ "|" ────────────────────────────────────────
+  const recs = [];
+  for(const r of rawRecs) recs.push(...expandRow(r.rawKw, r.rawCon, r.rawRef, r.paragraphs));
+  return recs;
+}
+async function readExcelRecords(arrayBuffer){
+  const wb=XLSX.read(arrayBuffer,{type:'array'});
+  const ws=wb.Sheets[wb.SheetNames[0]];
+  const rows=XLSX.utils.sheet_to_json(ws,{header:1,defval:''});
+  const recs=[], skipped=[];
+  for(let i=1;i<rows.length;i++){
+    const row=rows[i];
+    const ref=row[1], kw=row[2], con=row[3];
+    if(!kw&&!con){ skipped.push(i); continue; }
+    const expanded=expandRow(kw,con,ref,null);
+    if(!expanded.length){ skipped.push(i); continue; }
+    recs.push(...expanded);
+  }
+  return {recs, totalRows:rows.length-1, skipped:skipped.length};
+}
+
+// ══════════════════════════════════════════════════════════════════
+// AUDIT
+// ══════════════════════════════════════════════════════════════════
+// ── Audit: returns issues array (all rows, error rows only used in triage) ────
+function auditRecs(recs){
+  const issues=[], seen={};
+  recs.forEach((r,i)=>{
+    const errs=[];
+    const kw  =(r.keyword||'').trim();
+    const ref =(r.reference||'').replace(/^<|>$/g,'').trim();
+    const con =(r.content||'').trim();
+    if(!kw||kw.length<1)   errs.push('no_kw');
+    if(!ref||ref.length<2) errs.push('no_ref');
+    if(!con||con.length<3) errs.push('no_con');
+    if(kw&&seen[kw])        errs.push('dup_kw');
+    if(kw) seen[kw]=(seen[kw]||0)+1;
+    issues.push({idx:i, rec:r, errs});
+  });
+  return issues;
+}
+
+</script>
+</body>
+</html>
